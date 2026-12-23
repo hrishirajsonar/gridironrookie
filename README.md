@@ -1,18 +1,18 @@
-# Fourth & Wild
+# Gridiron Rookie
 
 A playable magazine about American football. No framework, no server, no account: just files any host can serve.
 
-**The idea:** make kids care first, teach second. Every feature is a story or a game with one rule hidden inside. The reader earns helmet stickers, then finds out near the end how much they already know (`KNOW` in `mag.js`).
+**The idea:** the reader is the rookie. They get drafted by a team, wear the rookie tape on their helmet, and earn a trading card. Every feature is a story or a game with a rule or two hidden inside. Once they know all ten (`KNOW` in `mag.js`), the tape comes off.
 
 | File | What it does | Edit it when |
 |---|---|---|
-| `site/engine.js` | `Play` simulates one play, `Drive` holds the rule of downs, `Field` draws | you want plays to behave or look different |
-| `site/stories.js` | the newsstand, for newcomers (`new`) and NFL watchers (`fan`) | **you want to add a story: copy a block, change the words** |
-| `site/mag.js` | words at the top (teams, cards, traditions, numbers), behaviour below | you change a feature or a team |
-| `site/games.js` | `GAMES` = the twelve playable moments | you change how a game plays |
+| `docs/engine.js` | `Play` simulates one play, `Drive` holds the rule of downs, `Field` draws | you want plays to behave or look different |
+| `docs/stories.js` | the newsstand, for newcomers (`new`) and NFL watchers (`fan`) | **you want to add a story: copy a block, change the words** |
+| `docs/mag.js` | words at the top (teams, cards, traditions, numbers), behaviour below | you change a feature or a team |
+| `docs/games.js` | `GAMES` = the twelve playable moments | you change how a game plays |
 | `src.html` | the page itself, before building | you change layout or colours |
 | `guide.src.html` | the long illustrated guide, before building | you change the guide |
-| `build.py` | writes `index.html`, `guide.html`, `robots.txt` (and `sitemap.xml`) into `site/` | you change the quick answers |
+| `build.py` | writes `index.html`, `guide.html`, `robots.txt` (and `sitemap.xml`) into `docs/` | you change the quick answers |
 | `tune.js` | plays thousands of plays to check difficulty: `node tune.js` | after touching speeds |
 | `test.py` | a robot reader that plays every game: `python3 test.py` | before every upload |
 
@@ -22,11 +22,17 @@ A playable magazine about American football. No framework, no server, no account
 - **A build step only for text.** Most AI crawlers don't run JavaScript, so lessons are saved into the HTML ahead of time.
 - **Progress is in the visitor's browser.** No personal data to protect, which matters because children may use this.
 
-## Put it on Hostinger
-1. `pip install playwright && playwright install chromium`, then `python3 build.py https://yourdomain.com`
-2. In hPanel open File Manager, go to that domain's `public_html`, and upload everything **inside** `site/` (not the folder itself, and not `.git`).
-3. Turn on the free SSL certificate and open the site on your phone.
-4. Add the domain to Google Search Console and Bing Webmaster Tools and submit `sitemap.xml`.
+## Put it online
+
+**GitHub Pages (free).** Repo Settings > Pages > "Deploy from a branch" > `main` and `/docs` > Save. The site appears at https://hrishirajsonar.github.io/gridironrookie/ and updates itself a minute or two after every push.
+
+**Change something:**
+1. Edit a file (for a new story, `docs/stories.js`).
+2. `python3 build.py https://hrishirajsonar.github.io/gridironrookie` (once only, first: `pip install playwright && playwright install chromium`)
+3. `python3 test.py`
+4. `git add -A && git commit -m "Say what changed" && git push`
+
+**Your own domain later.** Buy it, then Settings > Pages > Custom domain, add the DNS records GitHub shows you, and rebuild with the new address. Or upload everything inside `docs/` to `public_html` on Hostinger. Search engines only read `robots.txt` at the root of a domain, so that file starts working then.
 
 ## Next steps, one at a time
 1. Five beginners finish it while you watch silently. Fix wherever they stop.

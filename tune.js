@@ -1,5 +1,5 @@
 // Plays thousands of plays without a browser to check the game is fair. Run: node tune.js
-const{Play,Drive}=require('./site/engine.js');
+const{Play,Drive}=require('./docs/engine.js');
 const sim=(o,n=1500)=>{const r={},g=[];let T=0;for(let i=0;i<n;i++){const p=new Play({los:40,bot:true,...o});p.snap();while(!p.done)p.step(1/60);r[p.done.type]=(r[p.done.type]||0)+1;g.push(p.done.x-40);T+=p.done.t}
 g.sort((a,b)=>a-b);const pc=q=>g[n*q|0].toFixed(1);return`avg ${(g.reduce((a,b)=>a+b)/n).toFixed(1)}  p10 ${pc(.1)} p50 ${pc(.5)} p90 ${pc(.9)}  ${Object.entries(r).map(([k,v])=>k+' '+(v/n*100).toFixed(0)+'%').join(' ')} ${(T/n).toFixed(1)}s`};
 for(const kind of['run','pass'])for(const call of[null,'run','pass','blitz'])console.log(kind,'vs',call,'|',sim({kind,call}));
