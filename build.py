@@ -39,5 +39,8 @@ if DOMAIN:
     html=html.replace('</title>',f'</title><link rel="canonical" href="{DOMAIN}/">',1);guide=guide.replace('</title>',f'</title><link rel="canonical" href="{DOMAIN}/guide.html">',1)
     (SITE/'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{DOMAIN}/</loc></url><url><loc>{DOMAIN}/guide.html</loc></url></urlset>\n')
 (SITE/'robots.txt').write_text('# Everyone is welcome, AI crawlers included.\nUser-agent: *\nAllow: /\n'+(f'Sitemap: {DOMAIN}/sitemap.xml\n' if DOMAIN else ''))
+# browsers keep old scripts for a while; a new ?v= makes them fetch the version that matches this page
+import hashlib
+html=re.sub(r'<script src="([\w.]+)"',lambda m:f'<script src="{m[1]}?v={hashlib.sha256((SITE/m[1]).read_bytes()).hexdigest()[:8]}"',html)
 (SITE/'index.html').write_text(html);(SITE/'guide.html').write_text(guide)
 print('built',DOMAIN or '(no domain yet)',len(html)//1024,'KB +',len(guide)//1024,'KB')
