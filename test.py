@@ -15,8 +15,22 @@ with sync_playwright() as p:
     g.add_init_script("{const s=setTimeout;let v=0;window.requestAnimationFrame=f=>s(()=>f(v+=33),4);window.setTimeout=(f,t)=>s(f,t/8)}") # 8x speed
     g.goto(f'file://{S}/index.html',wait_until='domcontentloaded')
     g.fill('#nm','Hrishi')
-    for i in 'bomb heist who ladder clock sprint throws points coach villain ref big'.split():print(f'{i:8}',g.evaluate(BOT,[i,45000]))
-    g.evaluate("()=>{for(let i=0;i<4;i++)document.querySelector('#tq .o button').click()}");print('team    ',g.inner_text('#tq .t'))
-    g.evaluate("()=>{document.getElementById('dcl').click();document.querySelectorAll('#mv button').forEach((b,i)=>i<4&&b.click())}");g.wait_for_timeout(2500);print('dance   ',g.inner_text('#dv'))
-    g.evaluate("()=>{const e=document.getElementById('wrong');scrollTo(0,e.offsetTop+e.offsetHeight-innerHeight)}");g.wait_for_timeout(500)
-    print('card    ',g.inner_text('#sd')+' | '+g.inner_text('#cb').replace('\n',' / '));print('front   ',g.inner_text('#hl'),'|',g.inner_text('#sd'));g.click('#peel');g.click('[data-f="3"]');g.click('#nu');print('peeled  ',g.inner_text('#sh'),'|',g.get_attribute('#rcard','class'));print('stickers',g.evaluate('LF.S.st.join(" ")'));print('errors  ',errs);b.close()
+    seen=lambda:g.evaluate("[...document.querySelectorAll('section[data-ch]')].filter(e=>!e.hidden).map(e=>e.id).join(' ')")
+    print('at first :',seen());g.click('#sug');print('name     :',g.input_value('#nm'),'|',g.inner_text('#who'));g.click('#suitgo')
+    def prize(n):
+        g.wait_for_selector('#prize[open]');print(f'{n:9}: {g.inner_text("#ph")} | card says: {g.inner_text("#cf")} {g.inner_text("#cs")}'.replace('\n',' '));assert '/10' not in g.inner_text('#prize')
+    def keep():g.click('#keep');print('           now open:',seen())
+    play=lambda i:print(f'  {i}:',g.evaluate(BOT,[i,45000]))
+    play('bomb');prize('throw');keep()
+    g.evaluate("()=>{for(let i=0;i<4;i++)document.querySelector('#tq .o button').click()}");g.click('#tc');prize('draft');keep()
+    g.evaluate("()=>{const e=document.getElementById('wrong');scrollTo(0,e.offsetTop+e.offsetHeight-innerHeight)}");g.wait_for_timeout(400);g.evaluate("document.getElementById('claim').click()");prize('number');g.click('#nu');keep()
+    play('heist');prize('sign');g.click('#sign');g.click('#sign');keep()
+    play('who');prize('player');g.click('#rpos button:nth-child(3)');keep()
+    for _ in range(9):
+        play('ladder')
+        if g.evaluate("document.getElementById('prize').open"):break
+    prize('kick');keep()
+    g.evaluate("()=>{document.getElementById('dcl').click();document.querySelectorAll('#mv button').forEach((b,i)=>i<4&&b.click())}");prize('dance');keep()
+    play('clock');prize('last');g.click('#peel');print('peeled   :',g.inner_text('#ph'),g.get_attribute('#rcard','class'));keep()
+    for i in 'sprint throws points coach villain ref big'.split():play(i)
+    print('errors   :',errs);b.close()

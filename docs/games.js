@@ -108,7 +108,7 @@ ref:()=>fouls(),
 clock:async()=>{for(let n=0;;n++){hud.v={score:[20,24],q:'4th'};say('Two-minute drill','You need a touchdown. Every second counts.');const r=await attack(52,{pass:true,clock:70+n*15,tos:2,k:.92-n*.05,call:undefined,slowPass:.8,hint:(d,c)=>c<20?'Hardly any time. Throw toward the end zone.':'Passes near the edge can stop the clock.'});if(r.end=='td'){hud({score:[26,24]});return say('Touchdown! You win 26–24!','Seventy seconds, one touchdown. That’s how reputations start.')}say('So close',n?'You’ll get a bit more time on this one.':'Try stopping the clock more often. Timeouts are no use after the game.');await ok('One more try')}},
 big:()=>bigGame(),
 /* one throw at a time, straight at the end zone */
-bomb:async()=>{hud.v={};hud({});for(let n=0;;n++){const p=await run({kind:'pass',los:80,k:Math.max(.62,.86-n*.05),slow:.72,call:n>2?'run':null},{routes:true});
+bomb:async()=>{hud.v={};hud({});for(let n=0;;n++){const p=await run({kind:'pass',los:80,k:Math.max(.6,.78-n*.05),slow:.72,call:n>2?'run':null},{routes:true});
   if(p.type=='td')return say('TOUCHDOWN!',n?`It took ${n+1} throws. The scoreboard doesn’t care.`:'First throw. Six points.');
   const[h]=tell(p,80);say(h,{inc:'So close. Wait for a thick yellow ring, then throw.',int:'The other team caught it! Throw to someone standing alone.',sack:'You held it too long and got flattened. Four seconds, remember?'}[p.type]||'Caught, but tackled before the end zone. Aim deeper, or run for it after the catch.');await ok('Again!')}},
 /* keep moving back until you miss */

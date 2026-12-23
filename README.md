@@ -2,7 +2,7 @@
 
 A playable magazine about American football. No framework, no server, no account: just files any host can serve.
 
-**The idea:** the reader is the rookie. They get drafted by a team, wear the rookie tape on their helmet, and earn a trading card. Every feature is a story or a game with a rule or two hidden inside. Once they know all ten (`KNOW` in `mag.js`), the tape comes off.
+**The idea:** the reader is the rookie. The page starts with one thing to do. Finishing it opens the next feature and adds a piece to their rookie card, always as a surprise. The order, prizes and wording are the `STEPS` list in `mag.js`; in `src.html`, `data-ch="3"` means "show after step 3".
 
 | File | What it does | Edit it when |
 |---|---|---|
@@ -13,7 +13,7 @@ A playable magazine about American football. No framework, no server, no account
 | `src.html` | the page itself, before building | you change layout or colours |
 | `guide.src.html` | the long illustrated guide, before building | you change the guide |
 | `build.py` | writes `index.html`, `guide.html`, `robots.txt` (and `sitemap.xml`) into `docs/` | you change the quick answers |
-| `photos.py` + `photos/` | cuts the raw shots into web files and works out which pixels are jersey, so the team colour can dye it: `python3 photos.py` | you add a player photo |
+| `photos.py` + `photos/` | shrinks the raw shots for the web without touching their edges: `python3 photos.py` | you add a photo |
 | `tune.js` | plays thousands of plays to check difficulty: `node tune.js` | after touching speeds |
 | `test.py` | a robot reader that plays every game: `python3 test.py` | before every upload |
 
