@@ -12,10 +12,9 @@ FAQ=[('How do you play American football, in one paragraph?','Two teams of 11 fi
 ('Why does the clock stop so often?','It stops for incomplete passes, scores, timeouts, some plays out of bounds, and an automatic two-minute warning before the end of each half.'),
 ('What is the difference between American and Canadian football?','Canadian football has three downs instead of four, 12 players a side instead of 11, and a wider field. The CFL and Canadian universities use it. The NFL has no Canadian teams.'),
 ('Is American football the same as soccer?','No. Players mostly carry and throw the ball with their hands, and tackling is allowed. In many countries “football” means soccer, so this site says American football.')]
-old=(ROOT/'guide.src.html').read_text();art=re.search(r'<header class="hero">\s*(<svg.*?</svg>)',old,re.S)[1]
-crowd=re.search(r"\$\('crowd'\)\.innerHTML=.*",old)[0]
-html=(ROOT/'src.html').read_text().replace('@@ART@@',art).replace('@@FAQ@@',''.join(f'<h3>{q}</h3><p>{a}</p>' for q,a in FAQ))
-ld={'@context':'https://schema.org','@graph':[{'@type':'Course','name':'Learn American football by playing it','description':'Ten small games that teach the rules of American football to complete beginners.','isAccessibleForFree':True,'inLanguage':'en','educationalLevel':'Beginner','provider':{'@type':'Organization','name':'Learn American football'}},{'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in FAQ]}]}
+old=(ROOT/'guide.src.html').read_text()
+html=(ROOT/'src.html').read_text().replace('@@FAQ@@',''.join(f'<div><h3>{q}</h3><p>{a}</p></div>' for q,a in FAQ))
+ld={'@context':'https://schema.org','@graph':[{'@type':'Course','name':'Fourth & Wild: American football for beginners','description':'A playable magazine that introduces American football through true stories and small games.','isAccessibleForFree':True,'inLanguage':'en','educationalLevel':'Beginner','provider':{'@type':'Organization','name':'Fourth & Wild'}},{'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in FAQ]}]}
 html=html.replace('</head>',f'<script type="application/ld+json">{json.dumps(ld,ensure_ascii=False)}</script></head>')
 def freeze(page,text,ids):
     """copy what JavaScript drew into the page source"""
@@ -26,10 +25,9 @@ def freeze(page,text,ids):
 with sync_playwright() as p:
     b=p.chromium.launch();g=b.new_page()
     (SITE/'guide.html').write_text(old);g.goto(f'file://{SITE}/guide.html',wait_until='domcontentloaded');g.wait_for_timeout(500)
-    guide=freeze(g,old,['dn','sc','jo','jd','pn','sig','gl']);crowdsvg=g.evaluate("document.getElementById('crowd').innerHTML")
-    html=html.replace('<g id="crowd"></g>',f'<g>{crowdsvg}</g>')
+    guide=freeze(g,old,['dn','sc','jo','jd','pn','sig','gl'])
     (SITE/'index.html').write_text(html);g.goto(f'file://{SITE}/index.html',wait_until='domcontentloaded');g.wait_for_timeout(500)
-    html=freeze(g,html,['outline']);b.close()
+    html=freeze(g,html,['posts','beats','tiles','cards']);b.close()
 if DOMAIN:
     html=html.replace('</title>',f'</title><link rel="canonical" href="{DOMAIN}/">',1);guide=guide.replace('</title>',f'</title><link rel="canonical" href="{DOMAIN}/guide.html">',1)
     (SITE/'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{DOMAIN}/</loc></url><url><loc>{DOMAIN}/guide.html</loc></url></urlset>\n')
