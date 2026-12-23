@@ -13,6 +13,7 @@ A playable magazine about American football. No framework, no server, no account
 | `src.html` | the page itself, before building | you change layout or colours |
 | `guide.src.html` | the long illustrated guide, before building | you change the guide |
 | `build.py` | writes `index.html`, `guide.html`, `robots.txt` (and `sitemap.xml`) into `docs/` | you change the quick answers |
+| `photos.py` + `photos/` | cuts the raw shots into web files and works out which pixels are jersey, so the team colour can dye it: `python3 photos.py` | you add a player photo |
 | `tune.js` | plays thousands of plays to check difficulty: `node tune.js` | after touching speeds |
 | `test.py` | a robot reader that plays every game: `python3 test.py` | before every upload |
 
