@@ -19,4 +19,4 @@ with sync_playwright() as p:
     g.evaluate("()=>{for(let i=0;i<4;i++)document.querySelector('#tq .o button').click()}");print('team    ',g.inner_text('#tq .t'))
     g.evaluate("()=>{document.getElementById('dcl').click();document.querySelectorAll('#mv button').forEach((b,i)=>i<4&&b.click())}");g.wait_for_timeout(2500);print('dance   ',g.inner_text('#dv'))
     g.evaluate("()=>{const e=document.getElementById('wrong');scrollTo(0,e.offsetTop+e.offsetHeight-innerHeight)}");g.wait_for_timeout(500)
-    print('card    ',g.inner_text('#rcard').replace('\n',' '));print('front   ',g.inner_text('#hl'),'|',g.inner_text('#sd'));print('stickers',g.evaluate('LF.S.st.join(" ")'));print('errors  ',errs);b.close()
+    print('card    ',g.inner_text('#sd')+' | '+g.inner_text('#cb').replace('\n',' / '));print('front   ',g.inner_text('#hl'),'|',g.inner_text('#sd'));g.click('#peel');g.click('[data-f="3"]');g.click('#nu');print('peeled  ',g.inner_text('#sh'),'|',g.get_attribute('#rcard','class'));print('stickers',g.evaluate('LF.S.st.join(" ")'));print('errors  ',errs);b.close()
