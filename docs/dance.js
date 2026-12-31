@@ -67,7 +67,7 @@ const music=()=>{bus=null;if(!snd.on)return 60;try{ac=ac||new AudioContext;ac.re
  const t=z+(COUNT+LEN)*2*e;[196,247,330,392].forEach(f=>tone(t,.07,.9,f*2,'sawtooth'));tone(t,.5,.4,150,'sine',40);return 80+(ac.outputLatency||0)*1000}catch{return 60}};
 const hush=()=>{if(bus){try{bus.disconnect()}catch{}bus=null}};
 /* ---------- running it ---------- */
-const say2=t=>$('dv').textContent=t,label=()=>{$('dgo').textContent=mode=='live'?'Stop':mode=='team'?'Skip the replay':!score?'Hit the music':has('dance')?'Dance again':'Collect your prize';$('dre').hidden=mode!='idle'||!score};
+const say2=t=>$('dv').textContent=t,label=()=>{$('dance').classList.toggle('team',mode=='team');$('dgo').textContent=mode=='live'?'Stop':mode=='team'?'Skip the replay':!score?'Hit the music':has('dance')?'Dance again':'Collect your prize';$('dre').hidden=mode!='idle'||!score};
 const show=(i,at)=>{if(now[0]!=i)prev=now[0];now=[i,at];[...pads.children].forEach((x,k)=>x.classList.toggle('on',k==i))};
 const begin2=m=>{hush();mode=m;lag=music()-8;t0=0;shown=-1;if(m=='live'){taps=[];score=0;say2('Tap a move on every beat. Mix them up.')}else say2('Now the whole team does your dance.');label();wake();const q=cv2.getBoundingClientRect(),f=pads.getBoundingClientRect();if(q.top<0||f.bottom>innerHeight)cv2.scrollIntoView({behavior:calm?'auto':'smooth',block:'start'})}; // dancer and buttons must both be on screen
 const idle=()=>{hush();mode='idle';label()};
