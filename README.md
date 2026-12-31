@@ -9,6 +9,7 @@ A playable magazine about American football. No framework, no server, no account
 | `docs/engine.js` | `Play` simulates one play, `Drive` holds the rule of downs, `Field` draws | you want plays to behave or look different |
 | `docs/stories.js` | the newsstand, for newcomers (`new`) and NFL watchers (`fan`) | **you want to add a story: copy a block, change the words** |
 | `docs/mag.js` | words at the top (teams, cards, traditions, numbers), behaviour below | you change a feature or a team |
+| `docs/dance.js` | the touchdown dance: twelve moves (one photo + one small motion each), generated music, timing score, team replay | you add or change a move: edit `MOVES` |
 | `docs/games.js` | `GAMES` = the twelve playable moments | you change how a game plays |
 | `src.html` | the page itself, before building | you change layout or colours |
 | `guide.src.html` | the long illustrated guide, before building | you change the guide |

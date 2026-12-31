@@ -30,7 +30,12 @@ with sync_playwright() as p:
         play('ladder')
         if g.evaluate("document.getElementById('prize').open"):break
     prize('kick');keep()
-    g.evaluate("()=>{document.getElementById('dcl').click();document.querySelectorAll('#mv button').forEach((b,i)=>i<4&&b.click())}");prize('dance');keep()
+    # the dance: start the music, tap a different move about once a beat, then collect after the replay starts
+    g.evaluate("document.getElementById('dance').scrollIntoView()");g.wait_for_timeout(300);g.click('#dgo')
+    g.evaluate("""async()=>{const b=document.querySelectorAll('#mv button'),t=document.getElementById('dgo');for(let i=0;t.textContent=='Stop'&&i<400;i++){b[i%12].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await new Promise(r=>setTimeout(r,400))}}""")
+    print('  dance:',g.inner_text('#dv'));assert 'out of 10' in g.inner_text('#dv') or 'team' in g.inner_text('#dv')
+    if g.inner_text('#dgo').lower()=='skip the replay':g.click('#dgo')
+    g.click('#dgo');prize('dance');keep()
     play('clock');prize('last');g.click('#peel');print('peeled   :',g.inner_text('#ph'),g.get_attribute('#rcard','class'));keep()
     for i in 'sprint throws points coach villain ref big'.split():play(i)
     print('errors   :',errs);b.close()
