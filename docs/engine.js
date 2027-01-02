@@ -9,7 +9,7 @@ class Play{
      o.bot = the computer plays the offense */
   constructor(o){
     Object.assign(this,{k:1,call:null,bot:false,first:null},o);
-    this.t=0;this.live=false;this.done=null;this.ty=12;this.thrown=null;this.cuts=3;this.cut=0;this.grip=null;this.broke=0;this.fast=0; // cuts = sidesteps left, grip = being held right now
+    this.t=0;this.live=false;this.done=null;this.ty=12;this.thrown=null;this.cut=0;this.rest=0;this.steer=null;this.grip=null;this.broke=0;this.fast=0; // steer = the direction held down, grip = being held right now
     const L=this.los,P=(id,s,x,y)=>({id,s,x:L+x,y,vx:0,vy:0,hx:L+x,hy:y});
     if(this.kind=='open'){
       this.pl=[P('RB','o',0,12),...this.spots.map(([x,y],i)=>Object.assign(P('D'+i,'d',x-L,y),{sp:4.7}))];
@@ -51,17 +51,10 @@ class Play{
   move(p,x,y,sp,dt){const d=Math.hypot(x-p.x,y-p.y);if(d<.05){p.vx=p.vy=0;return}const s=Math.min(sp,d/dt);p.vx=(x-p.x)/d*s;p.vy=(y-p.y)/d*s;p.x+=p.vx*dt;p.y+=p.vy*dt}
   chase(d,sp,dt){const c=this.car,l=clamp(dist(d,c)/(sp+4),0,this.caught?1.8:.75);this.move(d,c.x+c.vx*l,c.y+c.vy*l,sp,dt)}
   throwTo(n){
-    if(this.kind!='pass'||!this.live||this.thrown||this.t<.7)return;const r=this.rec[n],q=this.g('QB'),T=dist(q,r)/21+.3;
-    /* lead the receiver: aim where he will be, not where he is */
-    const g={x:r.x,y:r.y,vx:r.vx,vy:r.vy,ri:r.ri,route:r.route};for(let i=0;i<T*30;i++)this.routeStep(g,1/30);
-    this.thrown={r,T,t:0,x0:q.x,y0:q.y,x1:g.x,y1:g.y};
-  }
+    if(this.kind!='pass'||!this.live||this.thrown||this.t<.5)return;const r=this.rec[n],q=this.g('QB'),T=dist(q,r)/21+.3,g=this.lead(r,T);
+    this.thrown={r,T,t:0,x0:q.x,y0:q.y,x1:g.x,y1:g.y}}
   /* where a receiver will be when a ball thrown now would reach him */
   lead(r,T){const g={x:r.x,y:r.y,vx:r.vx,vy:r.vy,ri:r.ri,route:r.route};for(let i=0;i<T*30;i++)this.routeStep(g,1/30);return g}
-  /* which catcher a throw to this spot is for, and where it will really land: near enough to a friend, it finds him */
-  aimAt(x,y){const q=this.g('QB');let b=null;for(const r of this.rec){const g=this.lead(r,dist(q,r)/21+.3),d=Math.min(dist(g,{x,y}),dist(r,{x,y}));if(!b||d<b.d)b={r,g,d}}
-    return b.d<4.2?{r:b.r,x:b.g.x,y:b.g.y}:{r:b.r,x:clamp(x,q.x+2,107),y:clamp(y,1,H-1),wild:1}}
-  throwAt(x,y){if(this.kind!='pass'||!this.live||this.thrown||this.t<.35)return;const q=this.g('QB'),a=this.aimAt(x,y);this.thrown={r:a.r,T:Math.hypot(a.x-q.x,a.y-q.y)/21+.3,t:0,x0:q.x,y0:q.y,x1:a.x,y1:a.y,wild:a.wild}}
   routeStep(p,dt){const w=p.route[p.ri];if(!w){p.vx=p.vy=0;return}this.move(p,w.x,w.y,7,dt);if(Math.hypot(w.x-p.x,w.y-p.y)<.2)p.ri++}
   step(dt){
     if(!this.live)return;this.t+=dt;const t=this.t,c=this.car;
@@ -83,15 +76,15 @@ class Play{
   carry(dt){
     const c=this.car;if(this.bot)this.think();
     if(this.grip){const g=this.grip;g.t+=dt;c.vx=1.5;c.vy=0;c.x+=c.vx*dt;if(g.t>1.35)this.end('tackle');return}
-    let sp=(this.caught?6.6:7)*(this.fast>this.t?1.3:1);if(this.cut>0){this.cut-=dt;c.vx=sp*.9;c.vy=this.dir*11;c.x+=c.vx*dt;c.y=clamp(c.y+c.vy*dt,.5,H-.5);return}
-    c.vy=clamp((this.ty-c.y)*5,-6.4,6.4);c.vx=sp*(1-.32*Math.abs(c.vy)/6.4);c.x+=c.vx*dt;c.y+=c.vy*dt;
+    let sp=(this.caught?6.6:7)*(this.fast>this.t?1.3:1);if(this.cut>0){this.cut-=dt;c.vx=sp*.72;c.vy=this.dir*11.5;c.x+=c.vx*dt;c.y=clamp(c.y+c.vy*dt,.5,H-.5);return}
+    c.vy=this.steer!=null?this.steer*6:clamp((this.ty-c.y)*5,-6.4,6.4);c.vx=sp*(1-.32*Math.abs(c.vy)/6.4);c.x+=c.vx*dt;c.y+=c.vy*dt;
   }
-  /* one button does two things, like the old consoles: sidestep when you're free, fight when you're held */
-  tap(y){if(!this.live||!this.isRunning())return;const c=this.car;
-    if(this.grip){const g=this.grip;if(++g.n>=g.need){g.ds.forEach(d=>{d.stun=this.t+1.5;d.x-=.9});this.grip=null;this.broke++;this.fast=this.t+.7;return'free'}return'fight'}
-    if(y!=null)this.ty=y;if(this.cuts<1||this.cut>0)return;
-    const n=this.pl.filter(d=>d.s=='d'&&!(d.stun>this.t)).sort((a,b)=>dist(a,c)-dist(b,c))[0];
-    this.dir=y!=null&&Math.abs(y-c.y)>1.2?Math.sign(y-c.y):n&&n.y>c.y?-1:1;if(c.y<3)this.dir=1;if(c.y>H-3)this.dir=-1;this.cuts--;this.cut=.3;this.ty=clamp(c.y+this.dir*3.4,1,H-1);return'cut'}
+  /* up (-1) or down (1). A press is a quick sidestep that tacklers miss; keep holding and you keep drifting that way.
+     When someone has hold of you, every press is a shove instead */
+  press(dir){if(!this.live||!this.isRunning())return;
+    if(this.grip){const g=this.grip;if(++g.n>=g.need){g.ds.forEach(d=>{d.stun=this.t+1.6;d.x-=.9});this.grip=null;this.broke++;this.fast=this.t+.8;return'free'}return'fight'}
+    this.steer=dir;if(this.t<this.rest)return'move';this.dir=dir;this.cut=.27;this.rest=this.t+.5;return'cut'}
+  release(){if(this.steer)this.steer=0}
   /* a defender has hands on you. You get a second or so to break loose; more hands make it harder */
   touch(d){if(this.cut>0||d.stun>this.t)return;if(this.bot||this.broke>1){this.by1=d.id;return this.end('tackle')}
     if(!this.grip)this.grip={ds:[d],need:4+this.broke*2,n:0,t:0};else if(!this.grip.ds.includes(d)){this.grip.ds.push(d);this.grip.need+=2}}
@@ -107,7 +100,7 @@ class Play{
       if(b&&this.t<f&&b!=c){ // still blocked: he leans toward the ball, the blocker stays in his way
         const side=Math.sign(d.hy-this.hole)||1;d.id[0]=='D'&&this.kind=='run'?this.move(d,d.hx+1.1,this.hole+side*Math.max(2.3,Math.abs(d.hy-this.hole)),this.t>.2?2.1:0,dt):this.move(d,c.x,c.y,this.t>.2?1:0,dt);const g=Math.atan2(c.y-d.y,c.x-d.x);this.move(b,d.x+Math.cos(g)*1.05,d.y+Math.sin(g)*1.05,5.5,dt);
       }else if(this.t>=f){if(this.kind=='open'&&!d.on){if(c.x<d.x-8)continue;d.on=1}const sp=(d.sp||{D:4.8,L:this.caught?6:5.1,C:this.caught?7.5:6,S:this.caught?7.7:5.6}[d.id[0]])*this.k;this.chase(d,sp,dt);if(b)b.vx=b.vy=0}
-      if(run&&!(this.t<this.grace)&&dist(d,c)<(b&&this.t<f?.28:.95)){this.touch(d);if(this.done)return}
+      if(run&&!(this.t<this.grace)&&!(b&&this.t<f)&&dist(d,c)<.95){this.touch(d);if(this.done)return}
     }
   }
   passStep(dt){
@@ -115,7 +108,7 @@ class Play{
     if(t>.22&&this.car.id=='C')this.car=q;
     if(t<1.2)this.move(q,this.los-6.6,12,3.4,dt);
     const rb=this.g('RB');this.move(rb,this.los-5.2,14.6,2,dt);this.move(this.g('TE'),this.los-1.6,18,2,dt);
-    for(const r of this.rec){if(th?.wild&&th.r==r)this.move(r,th.x1,th.y1,7.6,dt);else this.routeStep(r,dt);
+    for(const r of this.rec){this.routeStep(r,dt);
       const d=this.g(this.cov[r.id]);(r.h=r.h||[]).push({x:r.x,y:r.y,t});const old=r.h.find(h=>h.t>=t-this.lag[r.id])||r.h[0];
       if(!th||th.t<.25)this.move(d,old.x+1,old.y+(r.y>12?-.7:.7),7.1*this.k,dt)}
     const deep=Math.max(...this.rec.map(r=>r.x));

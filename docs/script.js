@@ -4,11 +4,14 @@
    Each screen is {ch: chapter, t: type, ...}. A new chapter gets the TV-style wipe. Types (drawn in journey.js):
      photo  a full-screen picture with a headline      cut    three fast photos, then a giant word
      play   like photo, but the button starts a game   card   the rookie card gains one new thing
+     film   a clip that plays once; the giant word lands after `at` milliseconds
      paper, draft, tries, run, pick, real, clock       one-off moments, each with its own function
    Words in {braces} are filled in: {name}, {team}, {kick}. */
 const SCREENS=[
+{ch:0,t:'photo',img:'21-tunnel',pos:'50% 50%',h:['This is it,','{name}'],p:'Your first game. Seventy thousand people. Nobody knows your name yet.',cta:'Walk out',alt:'A player walks out of a dark stadium tunnel towards the lights and the crowd'},
+
 {ch:1,t:'play',game:'bomb',img:'15-four-seconds',pos:'62% 50%',h:['You have','4 seconds'],p:'Five giants want to flatten you. Three friends are running. Find the one who’s open.',cta:'Throw it',alt:'The view from inside a quarterback’s helmet as white and navy players crash together'},
-{ch:1,t:'cut',shots:['09-dance-spike','10-dance-star','14-dance-flex'],word:'Touchdown',p:'Six points, {name}. You just did the hardest thing in football.'},
+{ch:1,t:'film',img:'22-spike',pos:'72% 50%',at:900,word:'Touchdown',p:'Six points, {name}. You just did the hardest thing in football.',alt:'A player slams the ball into the end zone and roars at the crowd'},
 {ch:1,t:'photo',img:'19-crowd-leap',pos:'50% 50%',h:['They’re screaming','your name'],p:'In Green Bay, scorers jump straight into the crowd. You earned yours.',cta:'Jump',alt:'A player in white leaps over a snowy wall into the arms of a cheering crowd'},
 {ch:1,t:'card',get:'made',h:'You made the team',p:'Every rookie gets a card. This one’s yours.'},
 
@@ -37,13 +40,17 @@ const SCREENS=[
 {ch:7,t:'photo',img:'18-tailgate',pos:'62% 50%',h:['Sunday is','a holiday'],p:'Hours before kick-off, thousands of people cook dinner behind their cars. Strangers will feed you. And it gets stranger.',cta:'How strange?',alt:'Friends laugh around a smoking grill behind a pickup truck outside a stadium'},
 {ch:7,t:'real'},
 
-{ch:8,t:'clock',game:'clock',cta:'Save the game'},
-{ch:8,t:'cut',shots:['07-cornerback','09-dance-spike','10-dance-star'],word:'You won it',p:'Seventy seconds. One touchdown. That’s how legends start.'},
-{ch:8,t:'card',get:'peel',h:'You’re not a rookie any more',p:'That tape has been on your helmet since the first screen. Rip it off.'}];
+{ch:8,t:'play',game:'ref',cut:'ref-holding',h:['The man in','stripes talks'],p:'Every decision has its own signal. Learn a few and you’ll know what happened before the commentator does.',cta:'Read his arms'},
+
+{ch:9,t:'clock',game:'clock',cta:'Save the game'},
+{ch:9,t:'cut',shots:['07-cornerback','09-dance-spike','10-dance-star'],word:'You won it',p:'Seventy seconds. One touchdown. That’s how legends start.'},
+{ch:9,t:'film',img:'23-soaked',pos:'52% 50%',at:1500,word:'Sorry, coach',p:'Win a big one and your own players empty the ice-cold drinks over the boss. He acts surprised every time.',alt:'Two players tip a barrel of orange drink over their coach'},
+{ch:9,t:'card',get:'peel',h:'You’re not a rookie any more',p:'That tape has been on your helmet since the first screen. Rip it off.'}];
 
 /* moving pictures. Put a clip in clips/ with the same name as a photo, run clips.py, then add the name here:
-   the photo becomes a looping film wherever it's used. The photo stays as the picture shown while it loads. */
-const CLIPS=[];
+   the photo becomes a film wherever it's used. The photo stays as the picture shown while it loads.
+   once = plays and holds the last picture, loop = keeps going */
+const CLIPS={'15-four-seconds':'loop','17-kick':'loop','18-tailgate':'loop','19-crowd-leap':'loop','20-wrong-way':'loop','21-tunnel':'once','22-spike':'once','23-soaked':'once'};
 
 /* the wrong-way run: what the reader sees as they get further (from this share of the run onwards) */
 const RUN=[[0,'The ball’s loose. Grab it!'],[.06,'Open grass!'],[.3,'Nobody can catch you!'],[.52,'Your whole team is screaming.'],[.74,'They’re waving their arms. They must love you.'],[1,'You made it!']];
@@ -52,24 +59,27 @@ const PICK=[['Three seconds. Eleven defenders to read. Who throws?',0,[2,5]],['Y
 /* real or made up? statement, 1 if real, the truth, photo */
 const REAL=[
 ['New players must stand up and sing for the whole team.',1,'Star quarterbacks too. Being good at it isn’t required. Being brave is.','10-dance-star'],
-['The losing coach has to wash the winners’ shirts.',0,'But win a big one and your own players will empty a barrel of ice-cold drink over your head.',''],
+['The losing coach has to wash the winners’ shirts.',0,'Losing is bad enough. Winning coaches have a wetter problem, as you’ll soon see.',''],
 ['Thousands of grown adults wear cheese on their heads.',1,'People from Wisconsin were teased as “cheeseheads”. So they made foam cheese hats and wore them with pride.',''],
 ['Two touchdowns in nine seconds, and TV missed both.',1,'Oakland, 1968. The channel had switched over to a children’s film.','09-dance-spike'],
 ['Every stadium keeps a live goat for luck.',0,'But in Buffalo, fans warm up by diving through folding tables. Please don’t.',''],
 ['A concert in the middle of the final beat the final itself.',1,'Bad Bunny’s Super Bowl show in 2026 averaged 128.2 million viewers in the US, more than the match.','13-dance-guitar']];
-/* the back of the card: what you know, and which screen's prize brings it */
+/* the back of the card: a scouting report per player, and the six rules to remember */
+const SCOUT={'03-quarterback':'Calm when giants are running at him. Sees the free man a second before everyone else.','04-receiver':'Gone before the defender turns round. Catches anything he can touch.','05-lineman':'You will never see his name on TV. Without him there is no TV.','06-pass-rusher':'Quarterbacks check where he is before every play. Then they check again.','07-cornerback':'Thinks every pass is meant for him. Often he is right.','08-kicker':'Does nothing for two hours. Then wins it with one kick.'};
 const KNOW=[['made','Touchdown = 6','Carry or catch the ball in the end zone.'],['team','The draft','Every spring, the worst teams pick first.'],['sig','4 downs, 10 yards','Four tries to go ten yards. Make it and you get four more.'],['num','Safety = 2','Caught in your own end zone: two points to them.'],['kick','Field goal = 3','Add 17 to the yard line to get the distance.'],['peel','The clock','A tackle keeps it running. A dropped pass stops it.']];
 /* games: title, instruction, "by the way" line shown in the locker room */
 const PLAY={
-bomb:['4 seconds','Press where the ball should land. Let go to throw.','That was a <b>touchdown</b>: six points. You were the <b>quarterback</b>.'],
-heist:['Steal ten yards','Four tries to reach the yellow line. Do it twice.','Each try is called a <b>down</b>. Reaching the line is a <b>first down</b>. When you hear a crowd roar for no obvious reason, that’s usually why.'],
-ladder:['How far can you kick?','Pull back, line it up, let go. Each kick is longer. Three misses and you’re done.','That’s a <b>field goal</b>. On TV, add 17 to the yard line and you’ll know the distance before the commentator does.'],
-clock:['1 minute 10','You need a touchdown. A kick won’t save you.','Coaches call it the <b>two-minute drill</b>. It’s when the whole stadium stands up.'],
+bomb:['4 seconds','Throw the ball to a free player in the end zone.','That was a <b>touchdown</b>: six points. You were the <b>quarterback</b>.'],
+heist:['Steal ten yards','Run past the yellow line. You get four tries.','Each try is called a <b>down</b>. Reaching the line is a <b>first down</b>. When you hear a crowd roar for no obvious reason, that’s usually why.'],
+ladder:['How far can you kick?','Stop the marker in the green. Every kick is longer.','That’s a <b>field goal</b>. On TV, add 17 to the yard line and you’ll know the distance before the commentator does.'],
+clock:['1 minute 10','Score a touchdown before the clock hits zero.','Coaches call it the <b>two-minute drill</b>. It’s when the whole stadium stands up.'],
 sprint:['House call','Catch the kick, beat everyone. Every touchdown adds a tackler.','When you’re tackled, the ball stays where you fell. Ground you win stays won.'],
 coach:['You’re the coach','It’s 4th down. Kick, punt or go wild?','A <b>punt</b> is kicking the ball away on purpose, so the other team starts miles back.'],
 villain:['Be the villain','The Rhinos have the ball. Guess what they’ll do, and ruin it.','Sending extra players after the quarterback is a <b>blitz</b>. Flattening him is a <b>sack</b>.'],
-ref:['You’re the referee','Watch closely. Somebody broke a rule.','Yellow flag means a foul. Always wait for the referee before you celebrate.'],
+ref:['Read the referee','He talks with his arms. What is he saying?','Yellow flag means a foul. Always wait for the referee before you celebrate.'],
 big:['The big one','Four quarters against the Rhinos. Everything counts.','Four quarters, about three hours on TV. You did it in five minutes.']};
+/* referee signals: picture, name, what it means */
+const SIGNALS=[['touchdown','Touchdown','Both arms straight up. The same signal means a kick was good.'],['first-down','First down','He points the way they’re going. Four fresh tries.'],['no-good','No good','Arms out flat: the pass was dropped, or the kick missed.'],['time-out','Time out','Arms waving over his head. The clock stops.'],['safety','Safety','Palms together over his head. Two points to the defense.'],['false-start','False start','Forearms rolling. Somebody moved before the ball did. Five yards back.'],['holding','Holding','He grabs his own wrist. Somebody hung on to an opponent.'],['interference','Pass interference','Both hands pushed forward. Somebody hit the catcher too early.']];
 const TEAMS={packers:['Packers','Green Bay','#1f4a3d','#ffb612','#1b2f86','No billionaire owns this team. The fans do, more than half a million of them.','They wear giant foam cheese on their heads, and players who score jump into the crowd for a hug.'],bills:['Bills','Buffalo','#00338d','#fff','#8a1024','Two hours from Toronto. They lost four Super Bowls in a row and got louder.','Fans warm up by diving through folding tables. Please don’t.'],steelers:['Steelers','Pittsburgh','#191f26','#ffb612','#1b2f86','Tough town, tough team, six championships.','The whole stadium whirls yellow “Terrible Towels”. A radio man started it in 1975.'],raiders:['Raiders','Las Vegas','#111','#c4cbd0','#1b2f86','The bad guys. They like being the bad guys.','Fans come as skeletons and spiked monsters, and sit together in the Black Hole.'],chiefs:['Chiefs','Kansas City','#c8102e','#ffc62f','#1b2f86','The loudest home on Earth: 142.2 decibels, a world record.','That’s jet-engine loud. Visiting teams can’t hear their own quarterback.'],seahawks:['Seahawks','Seattle','#0a2a4f','#7ed636','#8a1024','The reigning champions, up in the rainy corner.','Nobody may wear number 12. It belongs to the crowd.'],dolphins:['Dolphins','Miami','#00757c','#ffd0b8','#1b2f86','Sunshine, palm trees, and the only perfect season ever: 17 wins, no losses, in 1972.','Nobody has matched it in more than 50 years.'],lions:['Lions','Detroit','#005f94','#dfe5ea','#8a1024','For decades they were terrible. Their fans stayed. Now it’s glorious.','They play on Thanksgiving Day, a tradition from 1934. Dinner waits.']};
 const TQ=[['It’s freezing and it’s raining. You…',[['Stay. This is the best part.','packers bills steelers'],['Paint your face and get louder','chiefs raiders seahawks'],['Move to Miami','dolphins']]],['Pick a snack',[['Cheese. All of it.','packers packers'],['Wings so hot they hurt','bills bills chiefs'],['Whatever the bad guy eats','raiders raiders'],['Turkey, with the whole family','lions lions'],['Something fresh from the sea','seahawks dolphins']]],['In films, you cheer for…',[['The underdog','lions bills'],['The villain','raiders raiders'],['The champion','seahawks chiefs'],['The old legend','steelers packers dolphins']]],['Your perfect superpower',[['Being incredibly loud','chiefs chiefs seahawks'],['Never giving up','bills lions lions'],['Being perfect, once','dolphins dolphins'],['Being tougher than everyone','steelers steelers packers']]]];
 const CAST=[ // name, job, what he does, where to look, number, photo

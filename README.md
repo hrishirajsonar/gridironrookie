@@ -17,6 +17,7 @@ A playable magazine about American football. No framework, no server, no account
 | `guide.src.html` | the long illustrated guide, before building | you change the guide |
 | `build.py` | writes `index.html`, `guide.html`, `robots.txt` and `sitemap.xml` into `docs/` | you change the quick answers |
 | `photos.py` + `photos/` | shrinks the raw shots without touching their edges: `python3 photos.py` | you add a photo |
+| `referee/` | the 3D referee and how to give him a new signal | you want another referee picture |
 | `clips.py` + `clips/` | turns films into small seamless loops: `python3 clips.py`, then add the name to `CLIPS` in `script.js` | you add a moving picture |
 | `tune.js` | plays thousands of plays as a beginner and as a good player: `node tune.js` | after touching speeds |
 | `test.py` | a robot that goes through the whole journey and plays every game: `python3 test.py` | before every upload |
@@ -24,7 +25,9 @@ A playable magazine about American football. No framework, no server, no account
 ## Why it's built this way
 - **Simulation is separate from drawing.** `Play` never touches the page, so difficulty can be measured in seconds. The cost is a little more code than one mixed file.
 - **The journey is data, not pages.** `script.js` is a list; the player in `journey.js` walks through it. Reordering the site is moving a line.
-- **The games borrow ideas, not assets.** One button that sidesteps when you're free and fights when you're held (Tecmo Bowl), drag to aim with time slowed (Retro Bowl), weaving through tacklers (the Return Man browser games), a slingshot kick. All art, names and code are our own.
+- **The games borrow ideas, not assets.** Breaking tackles by tapping fast (Tecmo Bowl), playing only the exciting half (Retro Bowl), weaving through tacklers (the Return Man browser games).
+- **One rule for controls: a big button always says what to press.** `setBar()` in `games.js` draws the button bar from what is possible right now. The first time something new happens, the game freezes and points (`teach()` in `run`). Keys and pressing the field do the same things, for people who prefer them.
+- **Nothing copied.** The code, names and pixel art are our own, the photos are AI-generated, and the referee's body is the MakeHuman model (CC0, free for any use).
 - **Plain JavaScript, not React.** One screen, one canvas, no shared state problem to solve. Reconsider if you add accounts or comments.
 - **A build step only for text.** Most AI crawlers don't run JavaScript, so lessons are saved into the HTML ahead of time.
 - **Progress is in the visitor's browser.** No personal data to protect, which matters because children may use this.
