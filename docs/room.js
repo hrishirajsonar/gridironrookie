@@ -1,0 +1,23 @@
+/* room.js: the locker room. Opens when the journey ends, or from the small link on the cover for people who already watch.
+   A menu of doors; each door shows one panel. Then it starts the site. */
+const DOORS=[['game','Watch a real one','17-kick'],['train','Extra training','15-four-seconds'],['stories','Locker room stories','19-crowd-leap'],['nums','Numbers that make no sense','18-tailgate'],['mine','Your card',''],['ask','Rookie questions','']];
+const room=()=>{alive++;next=null;$('store').append($('cardbox'));V.innerHTML='';document.body.className='inroom';$('bar').hidden=true;$('room').hidden=false;door('');scrollTo(0,0)};
+const door=d=>{document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!='p-'+d);$('doors').hidden=!!d;$('out').textContent=d?'Back to the locker room':'Front cover';scrollTo(0,0);if(d=='mine'){$('p-mine').append($('cardbox'));$('cardbox').className='';Card.free()}document.querySelector(d?`#p-${d} h2`:'#room h1').focus({preventScroll:true})};
+$('doorlist').innerHTML=R(DOORS,([id,t,ph])=>`<button data-door="${id}"${ph?'':' class="plain"'}>${ph?`<img src="img/${ph}.webp" alt="" loading="lazy">`:''}<span>${t}</span></button>`);
+$('room').addEventListener('click',e=>{const b=e.target.closest('[data-door]');if(b)return door(b.dataset.door);const g=e.target.closest('[data-play]');if(g)openGame(g.dataset.play)});
+$('out').onclick=()=>$('doors').hidden?door(''):wipe(()=>{$('room').hidden=true;show(-1)});
+$('again').onclick=()=>{S.b=0;save();wipe(()=>{$('room').hidden=true;show(0)})};$('reset').onclick=()=>{try{localStorage.removeItem('gr3');localStorage.removeItem('gr2')}catch{}location.reload()};
+$('arc').innerHTML=R(Object.keys(PLAY),k=>`<button data-play="${k}"><b>${PLAY[k][0]}</b>${PLAY[k][1]}</button>`);
+$('gs').innerHTML=R(NUMS,(n,i)=>`<article><p class="q">${n[0]}</p><div class="bt"><button data-n="${i}" data-v="1">Yes</button><button data-n="${i}" data-v="0">No way</button></div></article>`);
+$('gs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=NUMS[b.dataset.n],ok=+b.dataset.v==n[1],a=b.closest('article');snd(ok?'good':'bad');a.className='dn';a.innerHTML=`<p class="q">${ok?'Good instinct.':'Fooled you.'}</p><div><div class="a">${n[2]}</div><p>${n[3]}</p></div>`};
+/* match night: things to do while a real game is on */
+{const pick=i=>{$('bug').innerHTML=R(BUG,(b,k)=>`<button data-b="${k}" aria-pressed="${k==i}" style="${b[2]?'background:'+b[2]:''}">${b[0]}</button>`);$('bm').textContent=BUG[i][1]};$('bug').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.b)};pick(4);
+const draw=()=>{const a=S.pg+S.pb;$('pred').textContent=a?`${S.pg} out of ${a}. ${S.pg/a>.6?'Are you a coach?':'Half right is normal. Watch how many yards they need.'}`:'';$('spy').innerHTML=R(SPY,(x,i)=>`<button data-i="${i}" aria-pressed="${S.spy.includes(i)}">${x}</button>`);$('spyn').textContent=`${S.spy.length} of ${SPY.length} spotted`;$('ver').textContent=S.sure.length>3?'It’s official. You’re a football fan.':S.sure.length>1?'Nearly. One more match should do it.':''};
+$('sure').innerHTML=R(SURE,(x,i)=>`<label><input type="checkbox" id="su${i}" ${S.sure.includes(i)?'checked':''}> ${x}</label>`);$('sure').onchange=()=>{S.sure=SURE.map((_,i)=>i).filter(i=>$('su'+i).checked);save();draw()};
+$('spy').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;S.spy=S.spy.includes(i)?S.spy.filter(x=>x!=i):[...S.spy,i];save();draw()};$('pr').onclick=()=>{S.pg++;save();draw()};$('pw').onclick=()=>{S.pb++;save();draw()};draw()}
+/* countdown and stories */
+{const d=Math.ceil((SUPER_BOWL-Date.now())/864e5);$('cd').textContent=d>0?`Super Bowl 61 is in ${d} ${d==1?'day':'days'}.`:d>-1?'Super Bowl 61 is today.':'';
+let f='all';const now=new Date,iso=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`,list=()=>{$('flt').innerHTML=R([['all','Everything'],['new','I’m a rookie'],['fan','I’m a veteran']],([k,l])=>`<button data-f="${k}" aria-pressed="${f==k}">${l}</button>`);$('posts').innerHTML=R(STORIES.filter(s=>(f=='all'||s.for==f)&&(!s.until||s.until>=iso)),s=>`<article><p class="k">${s.tag}</p><h3>${s.title}</h3><p>${s.text}</p><a href="${s.link[1]}" target="_blank" rel="noopener">${s.link[0]}</a></article>`)};$('flt').onclick=e=>{const b=e.target.closest('button');if(b){f=b.dataset.f;list()}};list()}
+/* start */
+sb();dress();show(-1);
+window.LF={go,show,room,door,open:openGame,get cur(){return cur},get play(){return play},get onTap(){return onTap},get S(){return S},text:()=>SCREENS.filter(s=>s.h).map(s=>`<h2>${[].concat(s.h).map(fill).join(" ")}</h2><p>${fill(s.p)}</p>`).join('')}; // for test.py and build.py

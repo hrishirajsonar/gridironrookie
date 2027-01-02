@@ -1,9 +1,9 @@
-// Plays thousands of plays without a browser to check the game is fair. Run: node tune.js
+// Plays thousands of plays without a browser to check the games are fair. Run: node tune.js
+// "beginner" steers a bit, sidesteps late and only sometimes breaks a hold. "good" does both well.
 const{Play,Drive}=require('./docs/engine.js');
-const sim=(o,n=1500)=>{const r={},g=[];let T=0;for(let i=0;i<n;i++){const p=new Play({los:40,bot:true,...o});p.snap();while(!p.done)p.step(1/60);r[p.done.type]=(r[p.done.type]||0)+1;g.push(p.done.x-40);T+=p.done.t}
-g.sort((a,b)=>a-b);const pc=q=>g[n*q|0].toFixed(1);return`avg ${(g.reduce((a,b)=>a+b)/n).toFixed(1)}  p10 ${pc(.1)} p50 ${pc(.5)} p90 ${pc(.9)}  ${Object.entries(r).map(([k,v])=>k+' '+(v/n*100).toFixed(0)+'%').join(' ')} ${(T/n).toFixed(1)}s`};
-for(const kind of['run','pass'])for(const call of[null,'run','pass','blitz'])console.log(kind,'vs',call,'|',sim({kind,call}));
-class Lazy extends Play{think(){}};{const n=1000;let s=0;for(let i=0;i<n;i++){const p=new Lazy({los:40,kind:'run',bot:true});p.snap();while(!p.done)p.step(1/60);s+=p.done.x-40}console.log('runner who never steers: avg',(s/n).toFixed(1))}
-let w=0;for(let i=0;i<500;i++){let los=60,k=0;while(k<30){const p=new Play({kind:'open',los,bot:true,spots:[[10,7],[17,16],[25,10],[33,14]].map(([x,y])=>[60+x,y]).filter(q=>q[0]>los+4)});p.snap();while(!p.done)p.step(1/60);k++;if(p.done.type=='td')break;los=Math.min(96,p.done.x)}w+=k}console.log('open field tries to score',w/500);
-class Sprinter extends Play{think(){super.think();this.sprinting=this.car.x>this.los-1}}
-for(const k of[1,.9,.8]){const n=1500,g=[];for(let i=0;i<n;i++){const p=new Sprinter({los:40,kind:'run',bot:true,k});p.snap();while(!p.done)p.step(1/60);g.push(p.done.x-40)}g.sort((a,b)=>a-b);console.log(`run with sprint, defender speed ${k}: avg ${(g.reduce((a,b)=>a+b)/n).toFixed(1)} p10 ${g[n*.1|0].toFixed(1)} p50 ${g[n>>1].toFixed(1)} p90 ${g[n*.9|0].toFixed(1)}`)}
+const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const play=(o,skill)=>{const p=new Play(o);p.snap();let m=0;while(!p.done){if(p.isRunning()){if(Math.random()<skill*.25)p.think();const n=Math.min(...p.pl.filter(d=>d.s=='d'&&!(d.stun>p.t)).map(d=>D(d,p.car)));if(p.grip){m+=1/60;if(m>(skill>.7?.15:.24)){m=0;p.tap()}}else if(n<2.1&&Math.random()<skill*.12)p.tap()}
+ else if(p.kind=='pass'&&!p.thrown&&p.t>1.2){const r=p.rec.map(r=>p.open(r)),b=Math.max(...r);if(b>2.2||p.t>(skill>.7?2.8:2.2)){const i=skill>.7||Math.random()<.6?r.indexOf(b):Math.random()*3|0,q=p.rec[i];p.throwAt(q.x+Math.random()*3-1,q.y+Math.random()*3-1.5)}}p.step(1/60)}return p.done};
+const N=1500,rate=(o,s)=>{const c={},g=[];for(let i=0;i<N;i++){const d=play(o,s);c[d.type]=(c[d.type]||0)+1;g.push(d.x-o.los)}g.sort((a,b)=>a-b);return`median ${g[N>>1].toFixed(1)} yd, top tenth ${g[N*.9|0].toFixed(1)}  `+Object.entries(c).map(([k,v])=>`${k} ${(v/N*100).toFixed(0)}%`).join(' ')};
+for(const[n,s]of[['beginner',.35],['good',.9]]){console.log(n);console.log(' throw from the 22:',rate({kind:'pass',los:78,k:.74},s));console.log(' run             :',rate({kind:'run',los:40,k:.84},s));
+ let w=0;for(let i=0;i<400;i++){const d=new Drive(25);let f=0;for(;;){const r=d.gain(play({kind:'run',los:d.los,k:.84},s).x);if(r=='first'&&++f>1||r=='td'){w++;break}if(r=='downs'||r=='safety')break}}console.log(' two first downs in one go:',(w/4).toFixed(0)+'%')}

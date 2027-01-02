@@ -1,6 +1,6 @@
 /* engine.js: the football itself.
    Play  = the simulation of ONE play. It knows nothing about the page, so it can be tested without a browser.
-   Field = draws a Play on a <canvas>.
+   Drive = the rule of downs. (Drawing lives in field.js.)
    All distances are yards. x runs from 0 (own goal line) to 100 (the goal line you attack), y from 0 to 24. */
 const H=24,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
@@ -9,7 +9,7 @@ class Play{
      o.bot = the computer plays the offense */
   constructor(o){
     Object.assign(this,{k:1,call:null,bot:false,first:null},o);
-    this.t=0;this.live=false;this.done=null;this.ty=12;this.sprint=1.1;this.sprinting=false;this.thrown=null;
+    this.t=0;this.live=false;this.done=null;this.ty=12;this.thrown=null;this.cuts=3;this.cut=0;this.grip=null;this.broke=0;this.fast=0; // cuts = sidesteps left, grip = being held right now
     const L=this.los,P=(id,s,x,y)=>({id,s,x:L+x,y,vx:0,vy:0,hx:L+x,hy:y});
     if(this.kind=='open'){
       this.pl=[P('RB','o',0,12),...this.spots.map(([x,y],i)=>Object.assign(P('D'+i,'d',x-L,y),{sp:4.7}))];
@@ -56,6 +56,12 @@ class Play{
     const g={x:r.x,y:r.y,vx:r.vx,vy:r.vy,ri:r.ri,route:r.route};for(let i=0;i<T*30;i++)this.routeStep(g,1/30);
     this.thrown={r,T,t:0,x0:q.x,y0:q.y,x1:g.x,y1:g.y};
   }
+  /* where a receiver will be when a ball thrown now would reach him */
+  lead(r,T){const g={x:r.x,y:r.y,vx:r.vx,vy:r.vy,ri:r.ri,route:r.route};for(let i=0;i<T*30;i++)this.routeStep(g,1/30);return g}
+  /* which catcher a throw to this spot is for, and where it will really land: near enough to a friend, it finds him */
+  aimAt(x,y){const q=this.g('QB');let b=null;for(const r of this.rec){const g=this.lead(r,dist(q,r)/21+.3),d=Math.min(dist(g,{x,y}),dist(r,{x,y}));if(!b||d<b.d)b={r,g,d}}
+    return b.d<4.2?{r:b.r,x:b.g.x,y:b.g.y}:{r:b.r,x:clamp(x,q.x+2,107),y:clamp(y,1,H-1),wild:1}}
+  throwAt(x,y){if(this.kind!='pass'||!this.live||this.thrown||this.t<.35)return;const q=this.g('QB'),a=this.aimAt(x,y);this.thrown={r:a.r,T:Math.hypot(a.x-q.x,a.y-q.y)/21+.3,t:0,x0:q.x,y0:q.y,x1:a.x,y1:a.y,wild:a.wild}}
   routeStep(p,dt){const w=p.route[p.ri];if(!w){p.vx=p.vy=0;return}this.move(p,w.x,w.y,7,dt);if(Math.hypot(w.x-p.x,w.y-p.y)<.2)p.ri++}
   step(dt){
     if(!this.live)return;this.t+=dt;const t=this.t,c=this.car;
@@ -76,9 +82,19 @@ class Play{
   isRunning(){return this.kind=='open'||this.caught||this.kind=='run'&&this.t>=.75}
   carry(dt){
     const c=this.car;if(this.bot)this.think();
-    let sp=this.caught?6.3:7;if(this.sprinting&&this.sprint>0){sp*=1.3;this.sprint-=dt}
+    if(this.grip){const g=this.grip;g.t+=dt;c.vx=1.5;c.vy=0;c.x+=c.vx*dt;if(g.t>1.35)this.end('tackle');return}
+    let sp=(this.caught?6.6:7)*(this.fast>this.t?1.3:1);if(this.cut>0){this.cut-=dt;c.vx=sp*.9;c.vy=this.dir*11;c.x+=c.vx*dt;c.y=clamp(c.y+c.vy*dt,.5,H-.5);return}
     c.vy=clamp((this.ty-c.y)*5,-6.4,6.4);c.vx=sp*(1-.32*Math.abs(c.vy)/6.4);c.x+=c.vx*dt;c.y+=c.vy*dt;
   }
+  /* one button does two things, like the old consoles: sidestep when you're free, fight when you're held */
+  tap(y){if(!this.live||!this.isRunning())return;const c=this.car;
+    if(this.grip){const g=this.grip;if(++g.n>=g.need){g.ds.forEach(d=>{d.stun=this.t+1.5;d.x-=.9});this.grip=null;this.broke++;this.fast=this.t+.7;return'free'}return'fight'}
+    if(y!=null)this.ty=y;if(this.cuts<1||this.cut>0)return;
+    const n=this.pl.filter(d=>d.s=='d'&&!(d.stun>this.t)).sort((a,b)=>dist(a,c)-dist(b,c))[0];
+    this.dir=y!=null&&Math.abs(y-c.y)>1.2?Math.sign(y-c.y):n&&n.y>c.y?-1:1;if(c.y<3)this.dir=1;if(c.y>H-3)this.dir=-1;this.cuts--;this.cut=.3;this.ty=clamp(c.y+this.dir*3.4,1,H-1);return'cut'}
+  /* a defender has hands on you. You get a second or so to break loose; more hands make it harder */
+  touch(d){if(this.cut>0||d.stun>this.t)return;if(this.bot||this.broke>1){this.by1=d.id;return this.end('tackle')}
+    if(!this.grip)this.grip={ds:[d],need:4+this.broke*2,n:0,t:0};else if(!this.grip.ds.includes(d)){this.grip.ds.push(d);this.grip.need+=2}}
   think(){ // the computer's running brain: steer to the emptiest lane ahead
     const c=this.car;let best=-9;for(let y=2;y<=22;y+=2){let s=-Math.abs(y-c.y)*.42;for(const d of this.pl)if(d.s=='d'&&d.x>c.x-1&&d.x<c.x+9)s-=Math.max(0,3-Math.abs(d.y-y))*(1.4-(d.x-c.x)/9);if(s>best){best=s;this.ty=y}}
   }
@@ -86,11 +102,12 @@ class Play{
     const c=this.car,run=this.isRunning();
     for(const d of this.pl){
       if(d.s=='o'){if(d!=c&&this.caught&&d.route)this.routeStep(d,dt);continue}
+      if(d.stun>this.t){d.vx=d.vy=0;continue}if(this.grip?.ds.includes(d)){d.x=c.x+(d.x<c.x?-.7:.7);d.y+=(c.y-d.y)*.3;continue}
       const f=this.free[d.id]??(this.caught?0:1),b=this.by?.[d.id]&&this.g(this.by[d.id]);
       if(b&&this.t<f&&b!=c){ // still blocked: he leans toward the ball, the blocker stays in his way
         const side=Math.sign(d.hy-this.hole)||1;d.id[0]=='D'&&this.kind=='run'?this.move(d,d.hx+1.1,this.hole+side*Math.max(2.3,Math.abs(d.hy-this.hole)),this.t>.2?2.1:0,dt):this.move(d,c.x,c.y,this.t>.2?1:0,dt);const g=Math.atan2(c.y-d.y,c.x-d.x);this.move(b,d.x+Math.cos(g)*1.05,d.y+Math.sin(g)*1.05,5.5,dt);
       }else if(this.t>=f){if(this.kind=='open'&&!d.on){if(c.x<d.x-8)continue;d.on=1}const sp=(d.sp||{D:4.8,L:this.caught?6:5.1,C:this.caught?7.5:6,S:this.caught?7.7:5.6}[d.id[0]])*this.k;this.chase(d,sp,dt);if(b)b.vx=b.vy=0}
-      if(run&&!(this.t<this.grace)&&dist(d,c)<(b&&this.t<f?.28:1.05)&&(this.by1=d.id+(b&&this.t<f?'*':'')))return this.end('tackle');
+      if(run&&!(this.t<this.grace)&&dist(d,c)<(b&&this.t<f?.28:.95)){this.touch(d);if(this.done)return}
     }
   }
   passStep(dt){
@@ -98,7 +115,7 @@ class Play{
     if(t>.22&&this.car.id=='C')this.car=q;
     if(t<1.2)this.move(q,this.los-6.6,12,3.4,dt);
     const rb=this.g('RB');this.move(rb,this.los-5.2,14.6,2,dt);this.move(this.g('TE'),this.los-1.6,18,2,dt);
-    for(const r of this.rec){this.routeStep(r,dt);
+    for(const r of this.rec){if(th?.wild&&th.r==r)this.move(r,th.x1,th.y1,7.6,dt);else this.routeStep(r,dt);
       const d=this.g(this.cov[r.id]);(r.h=r.h||[]).push({x:r.x,y:r.y,t});const old=r.h.find(h=>h.t>=t-this.lag[r.id])||r.h[0];
       if(!th||th.t<.25)this.move(d,old.x+1,old.y+(r.y>12?-.7:.7),7.1*this.k,dt)}
     const deep=Math.max(...this.rec.map(r=>r.x));
@@ -112,7 +129,7 @@ class Play{
     th.t+=dt;const u=clamp(th.t/th.T,0,1);Object.assign(this.ball,{x:th.x0+(th.x1-th.x0)*u,y:th.y0+(th.y1-th.y0)*u,z:4*u*(1-u)*Math.min(3.4,th.T*2.4)});
     if(th.t>.25)for(const d of this.pl)if(d.s=='d'&&d.id[0]!='D'&&Math.hypot(d.x-th.x1,d.y-th.y1)<9)this.move(d,th.x1+1.3,th.y1,4.6*this.k,dt);
     if(u>=1){const p=this.ball,near=Math.min(...this.pl.filter(d=>d.s=='d').map(d=>dist(d,p))),r=Math.random();this.near=near;
-      const [i,m]=near<1?[.17,.72]:near<2?[.03,.33]:[0,.05];
+      const [i,m]=dist(th.r,p)>2.4?[near<1.3?.3:0,1]:near<.9?[.12,.5]:near<1.8?[.02,.2]:[0,.02];
       if(r<i)return this.end('int',th.x1);if(r<m)return this.end('inc',this.los);
       this.caught=true;this.grace=t+.4;this.car=th.r;th.r.x=th.x1;th.r.y=th.y1;this.ty=th.r.y;this.free={};this.by={};
       for(const d of this.pl)if(d.s=='d')this.free[d.id]=t+(d.id[0]=='D'?.5:.12);
@@ -130,55 +147,4 @@ class Drive{
     if(this.down==4)return'downs';this.down++;return'next'}
 }
 const spot=x=>x==50?'midfield':x<50?`own ${x}`:`Rhinos’ ${100-x}`;
-
-const POS={QB:'QB',RB:'RB',WR:'WR',TE:'TE',C:'C',LG:'G',RG:'G',LT:'T',RT:'T',DL:'DL',LB:'LB',CB:'CB',S:'S'};
-class Field{
-  constructor(cv){this.cv=cv;this.c=cv.getContext('2d');this.cam=0;this.bits=[];this.V=34;this.off='k';this.A='#d50a0a';this.B='#1b2f86';this.names=['KITES','RHINOS']}
-  size(){const r=this.cv.clientWidth||600;if(this.fill)this.V=r/(this.cv.clientHeight||400)*H;else this.V=r<500?27:34;const d=Math.min(2,devicePixelRatio||1);if(this.w!=r||this.d!=d){this.w=r;this.d=d;this.cv.width=r*d;this.cv.height=r*H/this.V*d}this.s=r/this.V}
-  world(e){const b=this.cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*this.V+this.cam,y:(e.clientY-b.top)/b.height*H}}
-  look(x,snap){const t=clamp(x-(this.V<30?8.5:11),-9,110-this.V);this.cam=snap?t:this.cam+(t-this.cam)*.09}
-  draw(p,o={}){
-    this.size();const{c,s,cam}=this,K=this.off=='k',A=K?this.A:this.B,B=K?this.B:this.A,[NA,NB]=K?this.names:[this.names[1],this.names[0]],X=x=>(x-cam)*s;
-    c.setTransform(this.d,0,0,this.d,0,0);const w=this.w,h=H*s;c.fillStyle='#17593a';c.fillRect(0,0,w,h);
-    c.fillStyle='#1b6341';for(let x=0;x<100;x+=10)c.fillRect(X(x),0,5*s,h);
-    c.fillStyle=A;c.fillRect(X(-10),0,10*s,h);c.fillStyle=B;c.fillRect(X(100),0,10*s,h);
-    c.save();c.fillStyle='#fff';c.font=`${3.6*s}px Anton,Impact,sans-serif`;c.textAlign='center';c.textBaseline='middle';
-    for(const[x,t,r]of[[-5,NA,-1],[105,NB,1]]){c.save();c.translate(X(x),h/2);c.rotate(r*Math.PI/2);c.fillText(t,0,0,20*s);c.restore()}c.restore();
-    c.strokeStyle='#ffffffb0';c.lineWidth=Math.max(1,.12*s);c.beginPath();for(let x=0;x<=100;x+=5){c.moveTo(X(x),0);c.lineTo(X(x),h)}c.stroke();
-    c.beginPath();for(let x=1;x<100;x++)if(x%5){const q=X(x);if(q<0||q>w)continue;c.moveTo(q,8*s);c.lineTo(q,8.6*s);c.moveTo(q,15.4*s);c.lineTo(q,16*s)}c.stroke();
-    c.lineWidth=.45*s;c.strokeStyle='#fff';c.beginPath();for(const x of[0,100]){c.moveTo(X(x),0);c.lineTo(X(x),h)}c.stroke();
-    c.font=`${Math.max(13,1.7*s)}px Anton,Impact,sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle='#ffffffd9';
-    for(let x=10;x<100;x+=10)c.fillText(x>50?100-x:x,X(x),h-.7*s);
-    if(o.los!=null){c.fillStyle='#5fb8ff';c.fillRect(X(o.los)-.17*s,0,.34*s,h)}
-    if(o.first!=null&&o.first<100){c.fillStyle='#ffc62f';c.fillRect(X(o.first)-.17*s,0,.34*s,h)}
-    if(!p)return this.confetti();
-    if(o.routes&&p.rec&&!p.thrown){c.strokeStyle='#ffffffc0';c.setLineDash([.5*s,.6*s]);c.lineWidth=.2*s;for(const r of p.rec){c.beginPath();c.moveTo(X(r.x),r.y*s);r.route.slice(r.ri).forEach(q=>c.lineTo(X(q.x),q.y*s));c.stroke()}c.setLineDash([])}
-    /* players are tracking dots, the way TV and coaches show them: team colour, position letters, a trail behind whoever matters */
-    for(const q of p.pl){const hot=q==p.car&&p.isRunning()||q.route&&p.live&&!p.caught;if(!p.live||!hot){if(!p.done)q.tr=null;if(!q.tr)continue}else{(q.tr=q.tr||[]).push([q.x,q.y]);if(q.tr.length>46)q.tr.shift()}
-      c.lineCap='round';for(let i=1;i<q.tr.length;i++){c.strokeStyle=q.s=='o'?A:B;c.globalAlpha=i/q.tr.length*.75;c.lineWidth=(.25+i/q.tr.length*.75)*s;c.beginPath();c.moveTo(X(q.tr[i-1][0]),q.tr[i-1][1]*s);c.lineTo(X(q.tr[i][0]),q.tr[i][1]*s);c.stroke()}c.globalAlpha=1;c.lineCap='butt'}
-    for(const q of p.pl){const a=q.s=='o',x=X(q.x),y=q.y*s,r=.95*s;if(x<-2*s||x>w+2*s)continue;c.fillStyle='#0005';c.beginPath();c.arc(x+.12*s,y+.22*s,r,0,7);c.fill();c.fillStyle=a?A:B;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=Math.max(1.2,.13*s);c.stroke();
-      const n=POS[q.id.replace(/\d/g,'')];if(n&&s>13&&!o.hide){c.fillStyle='#fff';c.font=`700 ${.92*s}px "Barlow Condensed",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(n,x,y+.05*s)}}
-    const tag=(x,y,t,bg='#10261a',fg='#fff')=>{c.font=`800 ${Math.max(13,1.15*s)}px Barlow,sans-serif`;const tw=c.measureText(t).width+10,th=Math.max(18,1.6*s),px=clamp(X(x)-tw/2,2,w-tw-2),py=clamp(y*s-1.5*s-th,2,h-th-2);c.fillStyle=bg;c.beginPath();c.roundRect(px,py,tw,th,4);c.fill();c.fillStyle=fg;c.textAlign='left';c.textBaseline='middle';c.fillText(t,px+5,py+th/2+1)};
-    if(p.kind=='pass'&&!p.bot&&!p.caught&&!p.done&&p.rec)for(const r of p.rec){const n=p.open(r),col=!p.live?'#ffc62f':n>2?'#ffc62f':'#ffffff90';c.strokeStyle=col;c.lineWidth=(n>2?.32:.16)*s;c.beginPath();c.arc(X(r.x),r.y*s,1.7*s,0,7);c.stroke();tag(r.x,r.y,p.live&&n>2?r.n+' open':r.n,p.live&&n>2?'#ffc62f':'#10261a',p.live&&n>2?'#10261a':'#fff')}
-    if(!p.bot&&(p.isRunning()||(p.kind!='pass'&&!p.live&&!p.done)||p.caught)&&!o.quiet){const r=p.kind=='run'&&!p.isRunning()?p.g('RB'):p.car;tag(r.x,r.y,'You','#ffc62f','#10261a')}
-    (o.tags||[]).forEach(([q,t])=>tag(q.x,q.y,t,'#ffc62f','#10261a'));
-    const b=p.ball;c.fillStyle='#0005';c.beginPath();c.ellipse(X(b.x),(b.y+.5)*s,.6*s,.3*s,0,0,7);c.fill();
-    const z=1+b.z*.22;c.save();c.translate(X(b.x),(b.y-b.z*1.1)*s);if(p.thrown&&!p.caught)c.rotate(Math.atan2(p.thrown.y1-p.thrown.y0,p.thrown.x1-p.thrown.x0));const L=.95*s*z,M=.55*s*z;c.fillStyle='#7a3b1c';c.strokeStyle='#fff';c.lineWidth=.1*s;c.beginPath();c.moveTo(-L,0);c.quadraticCurveTo(0,-M*2,L,0);c.quadraticCurveTo(0,M*2,-L,0);c.fill();c.stroke();c.beginPath();c.moveTo(-.3*L,0);c.lineTo(.3*L,0);c.stroke();c.restore();
-    if(o.flag){c.fillStyle='#ffc62f';c.save();c.translate(X(o.flag.x),o.flag.y*s);c.rotate(.4);c.fillRect(-.8*s,-.5*s,1.6*s,1.1*s);c.restore()}
-    this.confetti();
-  }
-  party(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<90;i++)this.bits.push({x:rnd(0,1),y:rnd(-.6,0),v:rnd(.006,.014),c:['#d50a0a','#ffc62f','#fff','#5fb8ff'][i%4],r:rnd(0,6)})}
-  confetti(){const c=this.c,h=H*this.s;for(const b of this.bits){b.y+=b.v;b.r+=.12;c.save();c.translate(b.x*this.w,b.y*h);c.rotate(b.r);c.fillStyle=b.c;c.fillRect(-4,-6,8,12);c.restore()}this.bits=this.bits.filter(b=>b.y<1.05)}
-  /* the kicking view: standing behind the kicker, looking at the posts */
-  kick(k){
-    this.size();const c=this.c,w=this.w,h=H*this.s;c.setTransform(this.d,0,0,this.d,0,0);
-    let g=c.createLinearGradient(0,0,0,h*.62);g.addColorStop(0,'#8fd0f5');g.addColorStop(1,'#e4f5fd');c.fillStyle=g;c.fillRect(0,0,w,h);
-    c.fillStyle='#3a6ea8';c.fillRect(0,h*.5,w,h*.13);for(let i=0;i<w/9;i++){c.fillStyle=['#d50a0a','#fff','#ffc62f','#1b2f86','#f7b58f'][i*7%5];c.beginPath();c.arc(i*9+4,h*(.53+(i*13%7)*.011),3.4,0,7);c.fill()}
-    c.fillStyle='#17593a';c.fillRect(0,h*.62,w,h);c.strokeStyle='#fff9';c.lineWidth=2;for(const y of[.65,.7,.78,.9]){c.beginPath();c.moveTo(0,h*y);c.lineTo(w,h*y);c.stroke()}
-    const pw=k.w*w*.42,cx=w/2,by=h*.42;c.lineCap='round';c.strokeStyle='#ffc62f';c.lineWidth=Math.max(5,w*.011);c.beginPath();c.moveTo(cx,h*.64);c.lineTo(cx,by);c.moveTo(cx-pw,h*.08);c.lineTo(cx-pw,by);c.lineTo(cx+pw,by);c.lineTo(cx+pw,h*.08);c.stroke();c.lineCap='butt';
-    const y0=h*.86,ax=cx+k.a*w*.42;if(k.u==null){c.strokeStyle='#10261a';c.lineWidth=4;c.setLineDash([2,9]);c.lineCap='round';c.beginPath();c.moveTo(cx,y0-14);c.lineTo(ax,h*.3);c.stroke();c.setLineDash([]);c.lineCap='butt';c.fillStyle='#10261a';c.beginPath();c.arc(ax,h*.3,9,0,7);c.fill()}
-    const u=k.u||0,bx=cx+(ax-cx)*u,yy=y0+(h*.26-y0)*u-Math.sin(u*Math.PI)*h*.14,z=1-.62*u;c.save();c.translate(bx,yy);c.rotate(u*14);const R=Math.max(15,w*.032)*z;c.fillStyle='#8b431f';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.ellipse(0,0,R*.62,R,0,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(0,-R*.35);c.lineTo(0,R*.35);c.stroke();c.restore();
-    this.confetti();
-  }
-}
 if(typeof module!='undefined')module.exports={Play,Drive};

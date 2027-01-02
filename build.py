@@ -32,9 +32,10 @@ with sync_playwright() as p:
     (SITE/'guide.html').write_text(old);g.goto(f'{BASE}/guide.html',wait_until='domcontentloaded');g.wait_for_timeout(500)
     guide=freeze(g,old,['dn','sc','jo','jd','pn','sig','gl'])
     (SITE/'index.html').write_text(html);g.goto(f'{BASE}/index.html',wait_until='domcontentloaded');g.wait_for_timeout(500)
-    html=freeze(g,html,['posts','beats','tiles','cards'])
+    html=freeze(g,html,['posts'])
+    html=html.replace('@@TEXT@@',g.evaluate('LF.text()'))  # the journey as plain text, for visitors without JavaScript
     # the picture people see when the link is shared
-    g.set_viewport_size({'width':1200,'height':900});g.reload(wait_until='networkidle' if 0 else 'load');g.wait_for_timeout(900);(SITE/'img').mkdir(exist_ok=True);g.add_style_tag(content='.top,.cl{visibility:hidden}');g.screenshot(path=SITE/'img/share.jpg',type='jpeg',quality=84,clip={'x':0,'y':40,'width':1200,'height':630});b.close()
+    g.set_viewport_size({'width':1200,'height':630});g.reload(wait_until='networkidle' if 0 else 'load');g.wait_for_timeout(900);(SITE/'img').mkdir(exist_ok=True);g.add_style_tag(content='#suit,.legal{visibility:hidden}');g.screenshot(path=SITE/'img/share.jpg',type='jpeg',quality=84,clip={'x':0,'y':0,'width':1200,'height':630});b.close()
 if DOMAIN:
     html=html.replace('</title>',f'</title><link rel="canonical" href="{DOMAIN}/">',1);guide=guide.replace('</title>',f'</title><link rel="canonical" href="{DOMAIN}/guide.html">',1)
     (SITE/'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{DOMAIN}/</loc></url><url><loc>{DOMAIN}/guide.html</loc></url></urlset>\n')

@@ -2,24 +2,29 @@
 
 A playable magazine about American football. No framework, no server, no account: just files any host can serve.
 
-**The idea:** the reader is the rookie. The page starts with one thing to do. Finishing it opens the next feature and adds a piece to their rookie card, always as a surprise. The order, prizes and wording are the `STEPS` list in `mag.js`; in `src.html`, `data-ch="3"` means "show after step 3".
+**The idea:** the whole site is one drive down a football field. The reader sees one full-screen moment at a time, never the next one, and every moment moves the ball at the top closer to the end zone. At the end they rip the ROOKIE tape off their card and get the locker room, where everything can be replayed.
 
 | File | What it does | Edit it when |
 |---|---|---|
-| `docs/engine.js` | `Play` simulates one play, `Drive` holds the rule of downs, `Field` draws | you want plays to behave or look different |
-| `docs/stories.js` | the newsstand, for newcomers (`new`) and NFL watchers (`fan`) | **you want to add a story: copy a block, change the words** |
-| `docs/mag.js` | words at the top (teams, cards, traditions, numbers), behaviour below | you change a feature or a team |
-| `docs/dance.js` | the touchdown dance: twelve moves (one photo + one small motion each), generated music, timing score, team replay | you add or change a move: edit `MOVES` |
-| `docs/games.js` | `GAMES` = the twelve playable moments | you change how a game plays |
-| `src.html` | the page itself, before building | you change layout or colours |
+| `docs/script.js` | **every screen and every word of the journey, in order** (`SCREENS`), plus teams, players, facts | you want to add, cut, move or reword anything |
+| `docs/journey.js` | shows the script one screen at a time; `DRAW` has one function per type of screen; the rookie card | you want a new *kind* of screen |
+| `docs/room.js` | the locker room: a menu of doors, each showing one panel | you add a door |
+| `docs/stories.js` | the locker-room stories, for newcomers (`new`) and NFL watchers (`fan`) | you want to add a story: copy a block, change the words |
+| `docs/games.js` | `GAMES` = the playable moments | you change how a game goes |
+| `docs/engine.js` | `Play` simulates one play, `Drive` holds the rule of downs | you want plays to behave differently |
+| `docs/field.js` | draws the games; the pixel players are typed out letter by letter | you want a different look |
+| `src.html` | the page and its styling, before building | you change layout or colours |
 | `guide.src.html` | the long illustrated guide, before building | you change the guide |
-| `build.py` | writes `index.html`, `guide.html`, `robots.txt` (and `sitemap.xml`) into `docs/` | you change the quick answers |
-| `photos.py` + `photos/` | shrinks the raw shots for the web without touching their edges: `python3 photos.py` | you add a photo |
-| `tune.js` | plays thousands of plays to check difficulty: `node tune.js` | after touching speeds |
-| `test.py` | a robot reader that plays every game: `python3 test.py` | before every upload |
+| `build.py` | writes `index.html`, `guide.html`, `robots.txt` and `sitemap.xml` into `docs/` | you change the quick answers |
+| `photos.py` + `photos/` | shrinks the raw shots without touching their edges: `python3 photos.py` | you add a photo |
+| `clips.py` + `clips/` | turns films into small seamless loops: `python3 clips.py`, then add the name to `CLIPS` in `script.js` | you add a moving picture |
+| `tune.js` | plays thousands of plays as a beginner and as a good player: `node tune.js` | after touching speeds |
+| `test.py` | a robot that goes through the whole journey and plays every game: `python3 test.py` | before every upload |
 
 ## Why it's built this way
 - **Simulation is separate from drawing.** `Play` never touches the page, so difficulty can be measured in seconds. The cost is a little more code than one mixed file.
+- **The journey is data, not pages.** `script.js` is a list; the player in `journey.js` walks through it. Reordering the site is moving a line.
+- **The games borrow ideas, not assets.** One button that sidesteps when you're free and fights when you're held (Tecmo Bowl), drag to aim with time slowed (Retro Bowl), weaving through tacklers (the Return Man browser games), a slingshot kick. All art, names and code are our own.
 - **Plain JavaScript, not React.** One screen, one canvas, no shared state problem to solve. Reconsider if you add accounts or comments.
 - **A build step only for text.** Most AI crawlers don't run JavaScript, so lessons are saved into the HTML ahead of time.
 - **Progress is in the visitor's browser.** No personal data to protect, which matters because children may use this.
