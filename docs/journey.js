@@ -8,7 +8,7 @@ const save=()=>{try{localStorage.gr3=JSON.stringify(S)}catch{}},esc=t=>t.replace
 const V=$('view'),me=()=>S.name.trim()||'Rookie',fill=t=>esc(t).replace(/\{(\w+)\}/g,(_,k)=>({name:esc(me()),team:TEAMS[S.team]?.[0]||'team',kick:S.lad||22})[k]);
 const lines=h=>h.map((l,i)=>`<span class="ln"><span style="--i:${i}">${fill(l)}</span></span>`).join('');
 /* a photo, or its moving version when there is one */
-const shot=(n,cls='',pos='',alt='')=>CLIPS[n]&&!calm?`<video class="${cls}${cls=='cam'?' mov':''}" style="object-position:${pos||'50% 50%'}" src="clip/${n}.mp4" poster="img/${n}.webp" autoplay muted ${CLIPS[n]=='loop'?'loop ':''}playsinline aria-label="${alt}"></video>`:`<img class="${cls}" style="object-position:${pos||'50% 50%'}" src="img/${n}.webp" alt="${alt}">`;
+const shot=(n,cls='',pos='',alt='')=>CLIPS[n]&&!calm?`<video class="${cls}${cls=='cam'?' mov':''}" style="object-position:${pos||'50% 50%'}" src="clip/${n}.mp4" poster="clip/${n}.webp" autoplay muted ${CLIPS[n]=='loop'?'loop ':''}playsinline aria-label="${alt}"></video>`:`<img class="${cls}" style="object-position:${pos||'50% 50%'}" src="img/${n}.webp" alt="${alt}">`;
 const dress=()=>{const t=TEAMS[S.team],r=document.documentElement.style;r.setProperty('--t1',t?t[2]:'#d50a0a');r.setProperty('--t2',t?t[3]:'#fff');for(const f of fields){f.A=t?t[2]:'#d50a0a';f.B=t?t[4]:'#1b2f86';f.names=[me().toUpperCase(),'RHINOS']}};
 const fields=[];F=new Field($('cv'));fields.push(F);F.fluid=1;
 
@@ -18,7 +18,7 @@ const later=(f,ms)=>{const a=alive;setTimeout(()=>a==alive&&f(),ms)};
 const show=i=>{alive++;next=null;ready=performance.now()+350;$('store').append($('cardbox'));V.innerHTML='';V.scrollTop=0;cur=i;const s=SCREENS[i];document.body.className='on '+(s?'s-'+s.t:'s-cover');
  if(!s){$('bar').hidden=true;cover();return}
  S.b=i;S.max=Math.max(S.max,i);save();$('bar').hidden=false;field(i);DRAW[s.t](s,()=>go(i+1));
- const n=SCREENS[i+1];if(n)for(const p of[n.img,...(n.shots||[])].filter(Boolean)){new Image().src=`img/${p}.webp`;if(CLIPS[p]&&!calm)fetch(`clip/${p}.mp4`).catch(()=>{})} // fetch the next pictures and films early
+ const n=SCREENS[i+1];if(n)for(const p of[n.img,...(n.shots||[])].filter(Boolean)){new Image().src=`${CLIPS[p]&&!calm?'clip':'img'}/${p}.webp`;if(CLIPS[p]&&!calm)fetch(`clip/${p}.mp4`).catch(()=>{})} // fetch the next pictures and films early
  V.querySelector('h1,h2')?.focus({preventScroll:true})};
 const go=i=>{if(i>=SCREENS.length){S.end=1;S.b=-1;save();return wipe(()=>room())}
  const a=SCREENS[cur],b=SCREENS[i];$('room').hidden=true;if(a&&b&&a.ch==b.ch&&document.body.classList.contains('on')&&b.t!='cut'&&b.t!='film')return show(i);wipe(()=>show(i))};
@@ -37,8 +37,8 @@ const btn=(t,f,cls='go')=>{const b=document.createElement('button');b.className=
 const cover=()=>{const r=S.b>0;V.innerHTML=`<section class="scr cover"><h1 tabindex="-1"><span>Gridiron</span><em>Rookie</em></h1><img class="hero" src="img/${S.got.includes('peel')?'02-hero-no-tape':'01-hero'}.webp" alt="A football player in a white helmet with ROOKIE written on black tape, stadium lights reflected in his dark visor">
 <form id="suit"><label for="nm">What should the crowd shout?</label><div class="nr"><input type="text" id="nm" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false"><button type="button" id="sug">Surprise me</button></div><p id="who" aria-live="polite"></p><button class="go" id="start">${r?'Carry on':'Take the field'}</button></form>
 <p class="legal">Independent fan site, not the NFL’s. <button id="know" class="lk">${S.end?'Locker room':'I already watch football'}</button></p></section>`;
- const nm=$('nm');nm.value=S.name;nm.oninput=()=>{S.name=nm.value;$('who').textContent='';save();dress()};let k=Math.random()*LEGENDS.length|0;
- $('sug').onclick=()=>{k=(k+1)%LEGENDS.length;const[n,w]=LEGENDS[k];nm.value=S.name=n;$('who').textContent=w;$('sug').textContent='Another';save();dress()};
+ const nm=$('nm');nm.value=S.name;nm.oninput=()=>{S.name=nm.value;$('who').textContent='';save();dress()};let bag=[];
+ $('sug').onclick=()=>{if(!bag.length)bag=LEGENDS.filter(x=>x[0]!=nm.value).sort(()=>Math.random()-.5);const[n,w]=bag.pop();nm.value=S.name=n;$('who').textContent=w;$('sug').textContent='Another';save();dress()};
  $('suit').onsubmit=e=>{e.preventDefault();nm.blur();go(r?S.b:0)};$('know').onclick=()=>wipe(room)};
 
 /* ---------- every type of screen ---------- */
