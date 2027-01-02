@@ -1,9 +1,11 @@
 /* room.js: the locker room. Opens when the journey ends, or from the small link on the cover for people who already watch.
    A menu of doors; each door shows one panel. Then it starts the site. */
-const DOORS=[['game','Watch a real one','17-kick'],['train','Extra training','15-four-seconds'],['stories','Locker room stories','19-crowd-leap'],['nums','Numbers that make no sense','18-tailgate'],['mine','Your card',''],['ask','Rookie questions','']];
-const room=()=>{alive++;next=null;$('store').append($('cardbox'));V.innerHTML='';document.body.className='inroom';$('bar').hidden=true;$('room').hidden=false;door('');scrollTo(0,0)};
+const DOORS=[['game','Watch a real one','17-kick'],['train','Extra training','15-four-seconds'],['stories','Locker room stories','19-crowd-leap'],['nums','Numbers that make no sense','18-tailgate'],['mine','Your card','21-tunnel'],['ask','Rookie questions','22-spike']];
+/* two doors carry something extra in front of their photo: your own card, and the referee */
+const dressDoors=()=>{const t=TEAMS[S.team];$('dx-mine').innerHTML=`<i class="mini"><b>${S.num}</b><img src="img/${S.pos}.webp" alt=""><em>${esc(me())}</em></i>`;$('dx-ask').innerHTML='<img class="dref" src="img/ref-first-down.webp" alt="">'};
+const room=()=>{dressDoors();alive++;next=null;$('store').append($('cardbox'));V.innerHTML='';document.body.className='inroom';$('bar').hidden=true;$('room').hidden=false;door('');scrollTo(0,0)};
 const door=d=>{document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!='p-'+d);$('doors').hidden=!!d;$('out').textContent=d?'Back to the locker room':'Front cover';scrollTo(0,0);if(d=='mine'){$('p-mine').append($('cardbox'));$('cardbox').className='';Card.free()}document.querySelector(d?`#p-${d} h2`:'#room h1').focus({preventScroll:true})};
-$('doorlist').innerHTML=R(DOORS,([id,t,ph])=>`<button data-door="${id}"${ph?'':' class="plain"'}>${ph?`<img src="img/${ph}.webp" alt="" loading="lazy">`:''}<span>${t}</span></button>`);
+$('doorlist').innerHTML=R(DOORS,([id,t,ph])=>`<button data-door="${id}"${ph?'':' class="plain"'}>${ph?`<img src="img/${ph}.webp" alt="" loading="lazy">`:''}<u id="dx-${id}" aria-hidden="true"></u><span>${t}</span></button>`);
 $('room').addEventListener('click',e=>{const b=e.target.closest('[data-door]');if(b)return door(b.dataset.door);const g=e.target.closest('[data-play]');if(g)openGame(g.dataset.play)});
 $('out').onclick=()=>$('doors').hidden?door(''):wipe(()=>{$('room').hidden=true;show(-1)});
 $('again').onclick=()=>{S.b=0;save();wipe(()=>{$('room').hidden=true;show(0)})};$('reset').onclick=()=>{try{localStorage.removeItem('gr3');localStorage.removeItem('gr2')}catch{}location.reload()};
